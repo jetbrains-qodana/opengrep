@@ -13,6 +13,8 @@
 
 _Opengrep is a fork of Semgrep, created by Semgrep Inc. Opengrep is not affiliated with or endorsed by Semgrep Inc._
 
+> **JetBrains fork.** This fork is maintained by the Qodana Security Analysis Team and powers the OpenGrep-based security inspections in Qodana and JetBrains IDEs. JetBrains employees: see [OpenGrep-based security inspections](https://youtrack.jetbrains.com/articles/QD-A-97) in the internal knowledge base.
+
 Let's make secure software development a shared standard. Opengrep provides every developer and organization with open and advanced static code analysis. 
 
 Opengrep is initiated by a collective of AppSec organizations, including: Aikido.dev, Arnica, Amplify, Endor, Jit, Kodem, Mobb, and Orca Security. To join as a sponsor or contributor, open an [issue](https://github.com/opengrep/opengrep/issues). To learn more, read the manifesto at [opengrep.dev](https://opengrep.dev/). We aim to make SAST widely accessible, advance the engine with new impactful features, and ensure it remains open and vendor-neutral for the long-term.
