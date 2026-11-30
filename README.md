@@ -13,7 +13,7 @@
 
 _Opengrep is a fork of Semgrep, created by Semgrep Inc. Opengrep is not affiliated with or endorsed by Semgrep Inc._
 
-> **JetBrains fork.** This fork is maintained by the Qodana Taint Team and powers the OpenGrep-based security inspections in Qodana and JetBrains IDEs. JetBrains employees: see [OpenGrep-based security inspections](https://youtrack.jetbrains.com/articles/QD-A-97) in the internal knowledge base.
+> **JetBrains fork.** This fork is maintained by the Qodana Security Analysis Team and powers the OpenGrep-based security inspections in Qodana and JetBrains IDEs. JetBrains employees: see [OpenGrep-based security inspections](https://youtrack.jetbrains.com/articles/QD-A-97) in the internal knowledge base.
 
 Let's make secure software development a shared standard. Opengrep provides every developer and organization with open and advanced static code analysis. 
 
