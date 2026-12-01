@@ -6492,11 +6492,13 @@ let collect_taint_entries
           hooks
   in
   let collect_entry
-      ({ rule; loc; pattern; metavars; hooks } :
+      ({ rule; loc; pattern; label; requires; metavars; hooks } :
         Taint_serializer.taint_entry) =
     add_string pool rule;
     collect_loc loc;
     collect_pattern pattern;
+    collect_pattern label;
+    Option.iter (fun expr -> add_string pool (Yojson.Safe.to_string expr)) requires;
     collect_metadata metavars hooks
   in
   let collect_prop
@@ -6522,7 +6524,7 @@ let write_location (buf : Buffer.t) (pool : string_pool) (loc : Taint_location.t
   write_int32 buf loc.offsetEnd
 
 let taint_binary_format_magic = 0x4f475442 (* OGTB *)
-let taint_binary_format_version = 1
+let taint_binary_format_version = 2
 
 let serialize_taint_entries
     ((sources, sinks, sanitizers, propagators) : Taint_serializer.taint_entries_t)
@@ -6566,12 +6568,15 @@ let serialize_taint_entries
           hooks
   in
   let write_entry kind
-      ({ rule; loc; pattern; metavars; hooks } : Taint_serializer.taint_entry) =
+      ({ rule; loc; pattern; label; requires; metavars; hooks } : Taint_serializer.taint_entry) =
     write_int32 buf kind;
     write_string buf pool rule;
     write_pattern pattern;
     write_location buf pool loc;
-    write_metadata metavars hooks
+    write_metadata metavars hooks;
+    if kind < 2 then (
+      write_pattern label;
+      write_pattern (Option.map Yojson.Safe.to_string requires))
   in
   let write_prop kind
       ({ rule; loc; locFrom; locTo; pattern; metavars; hooks } :

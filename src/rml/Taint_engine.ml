@@ -144,9 +144,8 @@ let taint_metadata_key metavars hooks =
       metavars_key ^ ":" ^ hooks_key
 
 let taint_entry_key
-    ({ rule; loc; metavars; hooks; _ } : Taint_serializer.taint_entry) =
-  Printf.sprintf "%s:%s:%s" rule (Taint_location.loc_string loc)
-    (taint_metadata_key metavars hooks)
+    ({ rule; loc; label; requires; metavars; hooks; _ } : Taint_serializer.taint_entry) =
+  (rule, loc, label, requires, taint_metadata_key metavars hooks)
 
 (* Dedup key for propagators. *)
 let propagator_key
@@ -243,7 +242,7 @@ let collect_taint_entries (caps : < Cap.time_limit >)
                   Some (fst rule.Rule.id, spec_matches)))
         taint_rules
     in
-    let make_taint_entry rule_id fallback_pattern rwm =
+    let make_taint_entry ?label ?requires rule_id fallback_pattern rwm =
       let range = rwm.Range_with_metavars.r in
       let tok1, _tok2 = rwm.Range_with_metavars.origin.Core_match.range_loc in
       let rule_name = Rule_ID.to_string rule_id in
@@ -265,20 +264,28 @@ let collect_taint_entries (caps : < Cap.time_limit >)
                        Taint_location.mk_loc_from_range ~file_path range ))
       in
       let hooks = List.rev rwm.Range_with_metavars.hooks in
-      { Taint_serializer.rule = rule_name; loc; pattern; metavars; hooks }
+      let requires = Option.map (fun r ->
+          Taint_serializer.yojson_of_precondition r.Rule.precondition) requires in
+      { Taint_serializer.rule = rule_name; loc; pattern; label; requires; metavars; hooks }
     in
-    let collect_simple proj formula =
+    let collect_simple proj fields =
       taint_configs_and_matches
       |> List.concat_map (fun (rule_id, spec_matches) ->
              proj spec_matches
              |> List.map (fun (rwm, spec) ->
-                    make_taint_entry rule_id (string_of_taint_formula @@ formula spec) rwm
+                    let formula, label, requires = fields spec in
+                    make_taint_entry ?label ?requires rule_id (string_of_taint_formula formula) rwm
                 ))
       |> List_.deduplicate_gen ~get_key:taint_entry_key
     in
-    let taint_sources    = collect_simple (fun sm -> sm.Match_taint_spec.sources) (fun (t) -> t.Rule.source_formula)    in
-    let taint_sinks      = collect_simple (fun sm -> sm.Match_taint_spec.sinks) (fun (t) -> t.Rule.sink_formula)      in
-    let taint_sanitizers = collect_simple (fun sm -> sm.Match_taint_spec.sanitizers) (fun (t) -> t.Rule.sanitizer_formula) in
+    let taint_sources = collect_simple (fun sm -> sm.Match_taint_spec.sources)
+        (fun t ->
+          let label = if t.Rule.label = Rule.default_source_label then None else Some t.label in
+          (t.source_formula, label, t.source_requires)) in
+    let taint_sinks = collect_simple (fun sm -> sm.Match_taint_spec.sinks)
+        (fun t -> (t.Rule.sink_formula, None, t.sink_requires)) in
+    let taint_sanitizers = collect_simple (fun sm -> sm.Match_taint_spec.sanitizers)
+        (fun t -> (t.Rule.sanitizer_formula, None, None)) in
     let taint_propagators =
       taint_configs_and_matches
       |> List.concat_map (fun (rule_id, spec_matches) ->

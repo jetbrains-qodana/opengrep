@@ -15,6 +15,8 @@ type taint_entry = {
   rule : string;
   loc : taint_location;
   pattern : string option;
+  label : string option;
+  requires : Y.t option;
   metavars : (string * taint_location) list;
   hooks : Rule.taint_stmt_hook_call list;
 }
@@ -28,6 +30,14 @@ type taint_propagator_entry = {
   metavars : (string * taint_location) list;
   hooks : Rule.taint_stmt_hook_call list;
 }
+
+let rec yojson_of_precondition : Rule.precondition -> Y.t = function
+  | PLabel label -> `String label
+  | PBool value -> `Bool value
+  | PAnd xs -> `Assoc [ ("and", `List (List.map yojson_of_precondition xs)) ]
+  | POr xs -> `Assoc [ ("or", `List (List.map yojson_of_precondition xs)) ]
+  | PNot x -> `Assoc [ ("not", yojson_of_precondition x) ]
+  | PVariable _ -> invalid_arg "Unexpected variable in a taint rule precondition"
 
 let pattern_field = function
   | None -> []
@@ -61,11 +71,13 @@ let metadata_fields metavars hooks =
       ]
 
 let yojson_of_taint_entry
-    ({ rule; loc; pattern; metavars; hooks } : taint_entry) : Y.t =
+    ({ rule; loc; pattern; label; requires; metavars; hooks } : taint_entry) : Y.t =
   let fields =
     [ ("rule", `String rule) ]
     @ pattern_field pattern
     @ [ ("loc", yojson_of_taint_location loc) ]
+    @ Option.to_list (Option.map (fun s -> ("label", `String s)) label)
+    @ Option.to_list (Option.map (fun expr -> ("requires", expr)) requires)
     @ metadata_fields metavars hooks
   in
   `Assoc fields
